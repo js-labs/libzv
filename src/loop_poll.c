@@ -303,7 +303,7 @@ static void _zv_loop_poll_run(struct zv_loop_s * loop)
                 #if defined(_ZV_HAS_RDTSC)
                     if (sockfd_info->read_handler->event_type == zv_event_type_read)
                         _zv_channel_read(read_handler, thread_pool);
-                    else
+                    else /* event_type == zv_event_type_accept */
                         zv_thread_pool_dispatch(thread_pool, &read_handler->task);
                 #else
                     zv_thread_pool_dispatch(thread_pool, &read_handler->task);

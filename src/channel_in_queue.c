@@ -19,7 +19,6 @@
 
 #include "channel_in_queue.h"
 #include "zv/buffer.h"
-#include "loop_int.h"
 #include <assert.h>
 
 #if defined(_WIN32)
@@ -197,6 +196,10 @@ size_t zv_channel_in_queue_process_data(
     void (*input_handler)(zv_channel_t*, const void*, size_t),
     zv_channel_t * channel,
     int * presume_action
+#if defined(_ZV_HAS_RDTSC)
+    , uint64_t start_tsc
+    , struct zv_mavg_s * stats
+#endif
 ) {
     size_t bytes_remaining = bytes_ready;
     do
@@ -209,6 +212,11 @@ size_t zv_channel_in_queue_process_data(
         bytes_remaining -= size;
     }
     while (bytes_remaining > 0);
+
+#if defined(_ZV_HAS_RDTSC)
+    const uint64_t elapsed_ticks = (_zv_rdtsc() - start_tsc);
+    _zv_mavg_append(stats, elapsed_ticks);
+#endif
 
     size_t state = atomic_load(&in_queue->state);
     for (;;)

@@ -22,6 +22,7 @@
 
 #include <stddef.h>
 #include "zv/config.h"
+#include "loop_int.h"
 
 #if defined(_WIN32)
 struct _WSABUF;
@@ -79,6 +80,10 @@ size_t zv_channel_in_queue_process_data(
     void (*input_handler)(zv_channel_t*, const void*, size_t),
     zv_channel_t * channel,
     int * presume_action
+#if defined(_ZV_HAS_RDTSC)
+    , uint64_t start_tsc
+    , struct zv_mavg_s * stats
+#endif
 );
 
 // returns no-zero if empty
