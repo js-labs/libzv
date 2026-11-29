@@ -28,6 +28,8 @@
 
 #if defined(__INTELLISENSE__)
 #define _Atomic
+#else
+#include <stdatomic.h>
 #endif
 
 typedef enum
@@ -120,31 +122,33 @@ static inline void _zv_event_handler_init(
 // moving average
 struct zv_mavg_s
 {
-    uint64_t value;
+    uint64_t _Atomic value;
     size_t count;
 };
 
 static inline void _zv_mavg_init(struct zv_mavg_s * mavg)
 {
-    mavg->value = 0;
+    atomic_init(&mavg->value, 0);
     mavg->count = 0;
 }
 
 static inline void _zv_mavg_append(struct zv_mavg_s * mavg, uint64_t value)
 {
     size_t count = mavg->count;
-    uint64_t cc = ((mavg->value * count) + value);
+    uint64_t cc = ((atomic_load_explicit(&mavg->value, memory_order_relaxed) * count) + value);
+    uint64_t new_value;
     if (count < 15)
     {
         count++;
-        mavg->value = (cc / count);
+        new_value = (cc / count);
         mavg->count = count;
     }
     else
-        mavg->value = (cc >> 4);
+        new_value = (cc >> 4);
+    atomic_store_explicit(&mavg->value, new_value, memory_order_relaxed);
 }
 
-struct zv_channel_read_stats_s
+struct zv_channel_stats_s
 {
     uint64_t dispatch_tsc;
     struct zv_mavg_s dispatch;
@@ -153,14 +157,14 @@ struct zv_channel_read_stats_s
     size_t async_reads;
 };
 
-static inline void _zv_channel_read_stats_init(
-    struct zv_channel_read_stats_s * read_stats
+static inline void _zv_channel_stats_init(
+    struct zv_channel_stats_s * stats
 ) {
-    read_stats->dispatch_tsc = 0;
-    _zv_mavg_init(&read_stats->dispatch);
-    _zv_mavg_init(&read_stats->read);
-    read_stats->total_reads = 0;
-    read_stats->async_reads = 0;
+    stats->dispatch_tsc = 0;
+    _zv_mavg_init(&stats->dispatch);
+    _zv_mavg_init(&stats->read);
+    stats->total_reads = 0;
+    stats->async_reads = 0;
 }
 
 void _zv_channel_read(
@@ -182,6 +186,7 @@ struct zv_loop_s
     void (*deinit)(struct zv_loop_s * loop);
 
     pthread_key_t tls_iov;
+
     struct zv_event_handler_s * _Atomic head;
     char _padding1[64 - sizeof(void*)];
     struct zv_event_handler_s * _Atomic tail_n_flag;

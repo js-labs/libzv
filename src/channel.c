@@ -73,7 +73,7 @@ struct zv_channel_s
 
     struct zv_event_handler_s read_handler;
 #if defined(_ZV_HAS_RDTSC)
-    struct zv_channel_read_stats_s read_stats;
+    struct zv_channel_stats_s stats;
 #endif
     struct zv_channel_in_queue_s in_queue;
 
@@ -134,12 +134,12 @@ static void _zv_channel_should_never_be_called(struct zv_thread_pool_task_s * ta
 }
 
 
+static void _zv_channel_read_task(
+    struct zv_thread_pool_task_s * task
 #if defined(_ZV_HAS_RDTSC)
-static void _zv_channel_read_task_i(struct zv_thread_pool_task_s * task)
-#else
-static void _zv_channel_read_task(struct zv_thread_pool_task_s * task)
+    , uint64_t start_tsc
 #endif
-{
+) {
     struct zv_channel_s * channel = _zv_channel_by_read_task(task);
 
     struct iovec iov[2];
@@ -189,6 +189,10 @@ static void _zv_channel_read_task(struct zv_thread_pool_task_s * task)
                     channel->input_handler,
                     channel,
                     &resume_action
+#if defined(_ZV_HAS_RDTSC)
+                    , start_tsc
+                    , &channel->stats.read
+#endif
                 );
 
                 if (zv_log_level_enabled(&_zv_channel_log, zv_log_level_trace))
@@ -240,6 +244,10 @@ static void _zv_channel_read_task(struct zv_thread_pool_task_s * task)
                 else if (bytes_ready == 0)
                     return;
                 // else some new data appeared in the input queue
+
+#if defined(_ZV_HAS_RDTSC)
+                start_tsc = _zv_rdtsc();
+#endif
             }
         }
         // else worth to try to read socket once more?
@@ -317,40 +325,40 @@ void _zv_channel_read(
     struct zv_thread_pool_s * thread_pool
 ) {
     struct zv_channel_s * channel = _ZV_CONTAINER_OF(read_handler, struct zv_channel_s, read_handler);
-    struct zv_channel_read_stats_s * read_stats = &channel->read_stats;
-    if ((read_stats->dispatch.count >= 10) &&
-        (read_stats->dispatch.value > read_stats->read.value))
+    struct zv_channel_stats_s * stats = &channel->stats;
+    if (stats->dispatch.count >= 10)
     {
-        read_stats->dispatch_tsc = 0;
-        read_handler->task.func(&read_handler->task);
+        uint64_t dispatch_time = atomic_load_explicit(&stats->dispatch.value, memory_order_relaxed);
+        uint64_t read_time = atomic_load_explicit(&stats->read.value, memory_order_relaxed);
+        if (dispatch_time > read_time)
+        {
+            stats->dispatch_tsc = 0;
+            read_handler->task.func(&read_handler->task);
+            return;
+        }
     }
-    else
-    {
-        read_stats->dispatch_tsc = _zv_rdtsc();
-        zv_thread_pool_dispatch(thread_pool, &read_handler->task);
-    }
+    stats->dispatch_tsc = _zv_rdtsc();
+    zv_thread_pool_dispatch(thread_pool, &read_handler->task);
 }
 
-static void _zv_channel_read_task(struct zv_thread_pool_task_s * task)
+static void _zv_channel_read_task_i(struct zv_thread_pool_task_s * task)
 {
     struct zv_channel_s * channel = _zv_channel_by_read_task(task);
-    struct zv_channel_read_stats_s * read_stats = &channel->read_stats;
+    struct zv_channel_stats_s * stats = &channel->stats;
     uint64_t start_tsc = _zv_rdtsc();
-    read_stats->total_reads++;
+    stats->total_reads++;
 
-    uint64_t dispatch_tsc = read_stats->dispatch_tsc;
+    uint64_t dispatch_tsc = stats->dispatch_tsc;
     if (dispatch_tsc != 0)
     {
         uint64_t elapsed_ticks = (start_tsc - dispatch_tsc);
-        _zv_mavg_append(&read_stats->dispatch, elapsed_ticks);
-        read_stats->async_reads++;
+        _zv_mavg_append(&stats->dispatch, elapsed_ticks);
+        stats->async_reads++;
     }
 
-    _zv_channel_read_task_i(task);
-
-    uint64_t elapsed_ticks = (_zv_rdtsc() - start_tsc);
-    _zv_mavg_append(&read_stats->read, elapsed_ticks);
+    _zv_channel_read_task(task, start_tsc);
 }
+
 #endif /* defined(_ZV_HAS_RDTSC) */
 
 
@@ -566,11 +574,15 @@ zv_channel_t * zv_channel_create(
         sockfd,
         zv_event_type_read,
         zv_event_opcode_add,
+#if defined(_ZV_HAS_RDTSC)
+        &_zv_channel_read_task_i
+#else
         &_zv_channel_read_task
+#endif
     );
 
 #if defined(_ZV_HAS_RDTSC)
-    _zv_channel_read_stats_init(&channel->read_stats);
+    _zv_channel_stats_init(&channel->stats);
 #endif
 
     // Both inbound and outbound queues use the same buffer cache,
@@ -720,8 +732,8 @@ void zv_channel_release(zv_channel_t * channel)
             _zv_channel_log,
             "0x%" PRIxPTR ": deinit, total_reads=%zu, async_reads=%zu",
             (intptr_t) channel,
-            channel->read_stats.total_reads,
-            channel->read_stats.async_reads
+            channel->stats.total_reads,
+            channel->stats.async_reads
         );
     #else
         ZV_LOG_DEBUG(_zv_channel_log, "0x%" PRIxPTR ": deinit", (intptr_t) channel);
