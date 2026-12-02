@@ -161,7 +161,7 @@ static void server_after_acceptor_stop(zv_acceptor_t * acceptor, void * arg)
     if (count > 0)
     {
         for (size_t idx=0; idx<count; idx++)
-            zv_channel_stop(server->channels[idx]);
+            zv_channel_close(server->channels[idx]);
         pthread_mutex_unlock(&server->mutex);
     }
     else

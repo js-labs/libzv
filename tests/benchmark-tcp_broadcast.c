@@ -146,7 +146,7 @@ static void test_stop_channels(struct test_s * test)
     for (size_t idx=0; idx<count; idx++)
     {
         zv_channel_t * channel = channels[idx];
-        zv_channel_stop(channel);
+        zv_channel_close(channel);
         zv_channel_release(channel);
     }
     zv_array_destroy(channels);

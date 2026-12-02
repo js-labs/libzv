@@ -56,7 +56,7 @@ static void test2_channel_input_handler(zv_channel_t * channel, const void * dat
     usleep(50 * 1000);
     uintptr_t bytes_received = (uintptr_t) zv_channel_get_extra_data(channel);
     if (bytes_received == 0)
-        zv_channel_stop(channel);
+        zv_channel_close(channel);
     bytes_received += size;
     zv_channel_set_extra_data(channel, (void*)bytes_received);
 }
