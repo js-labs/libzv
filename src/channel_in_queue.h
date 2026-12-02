@@ -87,12 +87,18 @@ size_t zv_channel_in_queue_process_data(
 );
 
 // returns no-zero if empty
-int zv_channel_in_queue_close(
+int zv_channel_in_queue_set_eof(
     struct zv_channel_in_queue_s * in_queue,
-    int * is_stopped
+    int * closed
 );
 
-int zv_channel_in_queue_stop(
+// Requests the close: data remaining in the queue will not be delivered
+// to the input handler anymore. Returns
+//   0: close requested, the caller should complete the close;
+//   1: close requested, but EOF was already reached and the reader
+//      completes the close;
+//  -1: close was already requested.
+int zv_channel_in_queue_close(
     struct zv_channel_in_queue_s * in_queue
 );
 

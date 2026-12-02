@@ -47,8 +47,14 @@ ZV_EXPORT void zv_channel_start(zv_channel_t * channel);
  * The function returns immediately; the close completes later on the loop:
  *  - the channel stops reading from the socket;
  *  - data already queued for sending is still flushed to the peer;
- *  - data already received is still delivered to the input handler;
+ *  - data already received but not yet passed to the input handler
+ *    is discarded;
  *  - after that the close handler is invoked.
+ *
+ * When called from the input handler, the input handler is not called
+ * again for this channel. When called from another thread, an input handler
+ * call running concurrently with this function may still happen;
+ * no later calls are made.
  *
  * The close handler is invoked once per channel, whether the close was
  * initiated by this function or by the peer closing the connection.
@@ -61,7 +67,9 @@ ZV_EXPORT void zv_channel_start(zv_channel_t * channel);
  * Safe to call from any thread, including from the input handler.
  *
  * Returns 0 on success, or -1 if the channel is already being closed
- * or if a memory allocation failed.
+ * (by an earlier call or because the peer closed the connection)
+ * or if a memory allocation failed. If the channel is already being closed,
+ * the input handler is still not called again.
  */
 ZV_EXPORT int zv_channel_close(zv_channel_t * channel);
 

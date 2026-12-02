@@ -55,8 +55,14 @@ static void test2_channel_input_handler(zv_channel_t * channel, const void * dat
     // sleep some time letting channel to breach input queue high watermark
     usleep(50 * 1000);
     uintptr_t bytes_received = (uintptr_t) zv_channel_get_extra_data(channel);
-    if (bytes_received == 0)
-        zv_channel_close(channel);
+    if (bytes_received != 0)
+    {
+        // zv_channel_close() was called from the input handler,
+        // the input handler should not be called anymore.
+        printf("input handler called after zv_channel_close()\n");
+        abort();
+    }
+    zv_channel_close(channel);
     bytes_received += size;
     zv_channel_set_extra_data(channel, (void*)bytes_received);
 }

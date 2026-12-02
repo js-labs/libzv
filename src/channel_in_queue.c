@@ -37,14 +37,14 @@
 
 #if defined(_LP64) || defined(__LP64__) || defined(_M_X64)
 #define STATE_SIZE_MASK      0x0FFFFFFFFFFFFFFFULL
-#define STATE_FLAG_CLOSE     0x1000000000000000ULL
+#define STATE_FLAG_EOF       0x1000000000000000ULL
 #define STATE_FLAG_SUSPENDED 0x2000000000000000ULL
-#define STATE_FLAG_STOP      0x4000000000000000ULL
+#define STATE_FLAG_CLOSE     0x4000000000000000ULL
 #else
 #define STATE_SIZE_MASK      0x0FFFFFFFUL
-#define STATE_FLAG_CLOSE     0x10000000UL
+#define STATE_FLAG_EOF       0x10000000UL
 #define STATE_FLAG_SUSPENDED 0x20000000UL
-#define STATE_FLAG_STOP      0x40000000UL
+#define STATE_FLAG_CLOSE     0x40000000UL
 #endif
 
 void zv_channel_in_queue_init(
@@ -206,7 +206,9 @@ size_t zv_channel_in_queue_process_data(
     {
         size_t size = bytes_remaining;
         const void * data = _zv_channel_in_queue_get_data(in_queue, &size);
-        input_handler(channel, data, size);
+        const size_t state = atomic_load_explicit(&in_queue->state, memory_order_relaxed);
+        if ((state & STATE_FLAG_CLOSE) == 0)
+            input_handler(channel, data, size);
         in_queue->rd_offs += size;
         assert(in_queue->rd_offs <= zv_buffer_cache_get_buffer_size(in_queue->buffer_cache));
         bytes_remaining -= size;
@@ -230,7 +232,7 @@ size_t zv_channel_in_queue_process_data(
         {
             new_state ^= STATE_FLAG_SUSPENDED;
             resume_action = 0x100;
-            if (new_state & STATE_FLAG_STOP)
+            if (new_state & STATE_FLAG_CLOSE)
                 resume_action |= zv_event_opcode_resume_wait_remove;
             else
                 resume_action |= zv_event_opcode_resume;
@@ -251,7 +253,7 @@ size_t zv_channel_in_queue_process_data(
                 }
                 return new_size;
             }
-            else if (state & STATE_FLAG_CLOSE)
+            else if (state & STATE_FLAG_EOF)
                 return SIZE_MAX;
             else
                 return 0;
@@ -259,45 +261,44 @@ size_t zv_channel_in_queue_process_data(
 
         if (old_state & STATE_FLAG_SUSPENDED)
         {
-            // sanity check: only STATE_FLAG_STATE can be changed outside
+            // sanity check: only STATE_FLAG_CLOSE can be changed outside
             assert((old_state & STATE_SIZE_MASK) == (state & STATE_SIZE_MASK));
-            assert((old_state & STATE_FLAG_CLOSE) == (state & STATE_FLAG_CLOSE));
-            assert((old_state & STATE_FLAG_STOP) == 0);
-            assert((state & STATE_FLAG_STOP) != 0);
+            assert((old_state & STATE_FLAG_EOF) == (state & STATE_FLAG_EOF));
+            assert((old_state & STATE_FLAG_CLOSE) == 0);
+            assert((state & STATE_FLAG_CLOSE) != 0);
         }
     }
 }
 
 
-int zv_channel_in_queue_close(
+int zv_channel_in_queue_set_eof(
     struct zv_channel_in_queue_s * in_queue,
-    int * is_stopped
+    int * closed
 ) {
     size_t state = atomic_load(&in_queue->state);
     for (;;)
     {
-        assert((state & STATE_FLAG_CLOSE) == 0);
-        size_t new_state = (state | STATE_FLAG_CLOSE);
+        assert((state & STATE_FLAG_EOF) == 0);
+        size_t new_state = (state | STATE_FLAG_EOF);
         if (atomic_compare_exchange_strong(&in_queue->state, &state, new_state))
         {
-            *is_stopped = ((state & STATE_FLAG_STOP) != 0);
+            *closed = ((state & STATE_FLAG_CLOSE) != 0);
             return ((state & STATE_SIZE_MASK) == 0);
         }
     }
 }
 
 
-int zv_channel_in_queue_stop(
+int zv_channel_in_queue_close(
     struct zv_channel_in_queue_s * in_queue
 ) {
     size_t state = atomic_load(&in_queue->state);
     for (;;)
     {
-        if (state & (STATE_FLAG_CLOSE|STATE_FLAG_STOP))
+        if (state & STATE_FLAG_CLOSE)
             return -1;
-
-        size_t new_state = (state | STATE_FLAG_STOP);
+        size_t new_state = (state | STATE_FLAG_CLOSE);
         if (atomic_compare_exchange_strong(&in_queue->state, &state, new_state))
-            return 0;
+            return ((state & STATE_FLAG_EOF) ? 1 : 0);
     }
 }
