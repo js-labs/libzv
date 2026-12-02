@@ -202,7 +202,7 @@ static void _zv_channel_read_task(
                     char * queue_state_str;
                     if (bytes_ready == SIZE_MAX)
                     {
-                        queue_state_str = " closed";
+                        queue_state_str = " eof";
                         offs = 0;
                     }
                     else
@@ -236,7 +236,7 @@ static void _zv_channel_read_task(
 
                 if (bytes_ready == SIZE_MAX)
                 {
-                    // queue is empty and closed
+                    // queue is empty and eof reached
                     channel->close_handler(channel);
                     zv_channel_release(channel);
                     return;
@@ -287,13 +287,13 @@ static void _zv_channel_read_task(
             }
         }
 
-        int is_stopped;
-        is_empty = zv_channel_in_queue_close(&channel->in_queue, &is_stopped);
+        int closed;
+        is_empty = zv_channel_in_queue_set_eof(&channel->in_queue, &closed);
 
         ZV_LOG_DEBUG(
             _zv_channel_log,
-            "0x%" PRIxPTR ": read_task: in_queue: is_empty=%d is_stopped=%d",
-            channel, is_empty, is_stopped
+            "0x%" PRIxPTR ": read_task: in_queue: is_empty=%d closed=%d",
+            channel, is_empty, closed
         );
 
         if (is_empty)
@@ -302,7 +302,7 @@ static void _zv_channel_read_task(
             zv_channel_release(channel);
         }
 
-        if (is_stopped)
+        if (closed)
         {
             channel->read_handler.opcode = zv_event_opcode_resume_wait_remove;
             channel->read_handler.task.func = &_zv_channel_should_never_be_called;
@@ -669,14 +669,14 @@ static void _zv_channel_close_task(struct zv_thread_pool_task_s * task)
     }
 
     // channel has no running read operation now
-    int is_stopped;
-    is_empty = zv_channel_in_queue_close(&channel->in_queue, &is_stopped);
-    assert(is_stopped);
+    int close_requested;
+    is_empty = zv_channel_in_queue_set_eof(&channel->in_queue, &close_requested);
+    assert(close_requested);
 
     ZV_LOG_DEBUG(
         _zv_channel_log,
-        "0x%" PRIxPTR ": read_task: in_queue: is_empty=%d is_stopped=%d",
-        channel, is_empty, is_stopped
+        "0x%" PRIxPTR ": close_task: in_queue: is_empty=%d close_requested=%d",
+        channel, is_empty, close_requested
     );
 
     if (is_empty)
@@ -691,17 +691,20 @@ static void _zv_channel_close_task(struct zv_thread_pool_task_s * task)
 
 int zv_channel_close(zv_channel_t * channel)
 {
-    // Allocate before stopping the inbound queue: if the allocation failed
-    // after the stop, the channel would be left half-closed with no close task
+    // Allocate before requesting the inbound queue close: if the allocation failed
+    // after the close request, the channel would be left half-closed with no close task
     // scheduled and no way to retry.
     struct zv_channel_close_req_s * close_req = malloc(sizeof(struct zv_channel_close_req_s));
     if (!close_req)
         return -1;
 
-    int rc = zv_channel_in_queue_stop(&channel->in_queue);
-    ZV_LOG_DEBUG(_zv_channel_log, "0x%" PRIxPTR ": close: stop_rc=%d", channel, rc);
+    int rc = zv_channel_in_queue_close(&channel->in_queue);
+    ZV_LOG_DEBUG(_zv_channel_log, "0x%" PRIxPTR ": close: close_rc=%d", channel, rc);
     if (rc != 0)
     {
+        // rc < 0: the close was already requested;
+        // rc > 0: the peer already closed the connection, the read task
+        // completes the close, the input handler will not be called anymore.
         free(close_req);
         return -1;
     }
