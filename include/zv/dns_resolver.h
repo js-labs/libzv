@@ -30,6 +30,10 @@
 #include <netdb.h>
 #endif
 
+#if defined(__cplusplus)
+extern "C" {
+#endif
+
 typedef struct zv_thread_pool_s zv_thread_pool_t;
 typedef struct zv_dns_resolver_s zv_dns_resolver_t;
 
@@ -44,5 +48,9 @@ ZV_EXPORT int zv_dns_resolver_create(
 );
 
 ZV_EXPORT extern void * _zv_dns_resolver_addrs;
+
+#if defined(__cplusplus)
+}
+#endif
 
 #endif /* !defined(ZV_DNS_RESOLVER_H) */

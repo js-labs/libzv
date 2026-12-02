@@ -23,6 +23,10 @@
 #include "zv/export.h"
 #include <stddef.h>
 
+#if defined(__cplusplus)
+extern "C" {
+#endif
+
 struct zv_stream_defragger_s
 {
     size_t buffer_capacity;
@@ -46,5 +50,9 @@ ZV_EXPORT const void * zv_stream_defragger_get_next(
     struct zv_stream_defragger_state_s * state,
     size_t * message_size
 );
+
+#if defined(__cplusplus)
+}
+#endif
 
 #endif /* !defined(ZV_STREAM_DEFRAGGER_H) */
