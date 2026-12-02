@@ -23,6 +23,10 @@
 #include "zv/export.h"
 #include "zv/os_socket.h"
 
+#if defined(__cplusplus)
+extern "C" {
+#endif
+
 typedef struct zv_loop_s zv_loop_t;
 typedef struct zv_he_connector_s zv_he_connector_t;
 
@@ -69,5 +73,9 @@ ZV_EXPORT int zv_he_connector_stop(
 
 enum zv_log_level;
 ZV_EXPORT void zv_he_connector_set_log_level(enum zv_log_level level);
+
+#if defined(__cplusplus)
+}
+#endif
 
 #endif /* !defined(ZV_HE_CONNECTOR_H) */
