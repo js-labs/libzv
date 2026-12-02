@@ -108,7 +108,7 @@ static inline struct zv_channel_s * _zv_channel_by_write_task(
 }
 
 
-struct zv_channel_stop_read_s
+struct zv_channel_close_req_s
 {
     struct zv_channel_s * channel;
     struct zv_event_handler_s handler;
@@ -466,7 +466,7 @@ static void _zv_channel_write_task(struct zv_thread_pool_task_s * task)
             if (rc < 0)
             {
                 // already closed,
-                // can happen if zv_channel_stop() called earlier
+                // can happen if zv_channel_close() called earlier
                 if (is_empty)
                 {
                     // the channel was released when the queue was closed
@@ -635,22 +635,22 @@ void zv_channel_start(zv_channel_t * channel)
 }
 
 
-static void _zv_channel_stop_task(struct zv_thread_pool_task_s * task)
+static void _zv_channel_close_task(struct zv_thread_pool_task_s * task)
 {
-    struct zv_channel_stop_read_s * stop_read = _ZV_CONTAINER_OF(
+    struct zv_channel_close_req_s * close_req = _ZV_CONTAINER_OF(
         _ZV_CONTAINER_OF(task, struct zv_event_handler_s, task),
-        struct zv_channel_stop_read_s,
+        struct zv_channel_close_req_s,
         handler
     );
-    struct zv_channel_s * channel = stop_read->channel;
-    free(stop_read);
+    struct zv_channel_s * channel = close_req->channel;
+    free(close_req);
 
     int is_empty;
     int rc = zv_channel_out_queue_close(&channel->out_queue, &is_empty);
 
     ZV_LOG_DEBUG(
         _zv_channel_log,
-        "0x%" PRIxPTR ": stop_task: out_queue: close_rc=%d, is_empty=%d",
+        "0x%" PRIxPTR ": close_task: out_queue: close_rc=%d, is_empty=%d",
         channel, rc, is_empty
     );
 
@@ -689,28 +689,34 @@ static void _zv_channel_stop_task(struct zv_thread_pool_task_s * task)
 }
 
 
-int zv_channel_stop(zv_channel_t * channel)
+int zv_channel_close(zv_channel_t * channel)
 {
+    // Allocate before stopping the inbound queue: if the allocation failed
+    // after the stop, the channel would be left half-closed with no close task
+    // scheduled and no way to retry.
+    struct zv_channel_close_req_s * close_req = malloc(sizeof(struct zv_channel_close_req_s));
+    if (!close_req)
+        return -1;
+
     int rc = zv_channel_in_queue_stop(&channel->in_queue);
-    ZV_LOG_DEBUG(_zv_channel_log, "0x%" PRIxPTR ": stop: stop_rc=%d", channel, rc);
+    ZV_LOG_DEBUG(_zv_channel_log, "0x%" PRIxPTR ": close: stop_rc=%d", channel, rc);
     if (rc != 0)
+    {
+        free(close_req);
         return -1;
+    }
 
-    struct zv_channel_stop_read_s * stop_read = malloc(sizeof(struct zv_channel_stop_read_s));
-    if (!stop_read)
-        return -1;
-
-    stop_read->channel = channel;
+    close_req->channel = channel;
 
     _zv_event_handler_init(
-        &stop_read->handler,
+        &close_req->handler,
         channel->read_handler.sockfd,
         zv_event_type_read,
         zv_event_opcode_remove,
-        &_zv_channel_stop_task
+        &_zv_channel_close_task
     );
 
-    _zv_loop_add_handler(channel->loop, &stop_read->handler);
+    _zv_loop_add_handler(channel->loop, &close_req->handler);
     return 0;
 }
 

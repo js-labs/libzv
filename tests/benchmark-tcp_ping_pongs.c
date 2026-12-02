@@ -97,7 +97,7 @@ static void channel_input_handler(zv_channel_t * channel, const void * data, siz
             gettimeofday(&now, NULL);
             long elapsed_time_ms = timeval_elapsed_time_us(&pinger->start_time, &now) / 1000;
             if (elapsed_time_ms > TIME_MS)
-                zv_channel_stop(channel);
+                zv_channel_close(channel);
             else
                 zv_channel_send_sync(channel, PING, PING_SIZE);
         }

@@ -49,7 +49,7 @@ static void client_input_handler(zv_channel_t * channel, const void * data, size
     struct test_s * test = zv_channel_get_extra_data(channel);
     if ((size != sizeof(char)) || ((*(const char*)data) != 42))
         abort();
-    zv_channel_stop(channel);
+    zv_channel_close(channel);
 }
 
 

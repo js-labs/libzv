@@ -41,7 +41,29 @@ ZV_EXPORT zv_channel_t * zv_channel_create(
 );
 
 ZV_EXPORT void zv_channel_start(zv_channel_t * channel);
-ZV_EXPORT int zv_channel_stop(zv_channel_t * channel);
+/*
+ * Initiates an asynchronous, graceful close of a started channel.
+ *
+ * The function returns immediately; the close completes later on the loop:
+ *  - the channel stops reading from the socket;
+ *  - data already queued for sending is still flushed to the peer;
+ *  - data already received is still delivered to the input handler;
+ *  - after that the close handler is invoked.
+ *
+ * The close handler is invoked once per channel, whether the close was
+ * initiated by this function or by the peer closing the connection.
+ * Data sent after calling this function may or may not be delivered.
+ *
+ * Closing is terminal: a closed channel cannot be started again.
+ * The function does not release the caller's reference; it is still
+ * necessary to call zv_channel_release().
+ *
+ * Safe to call from any thread, including from the input handler.
+ *
+ * Returns 0 on success, or -1 if the channel is already being closed
+ * or if a memory allocation failed.
+ */
+ZV_EXPORT int zv_channel_close(zv_channel_t * channel);
 
 ZV_EXPORT zv_channel_t * zv_channel_retain(zv_channel_t * channel);
 ZV_EXPORT void zv_channel_release(zv_channel_t * channel);
