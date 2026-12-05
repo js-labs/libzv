@@ -21,7 +21,7 @@
 #define ZV_TIMER_MGR_H
 
 #include "zv/export.h"
-#include <time.h>
+#include "zv/os_time.h"
 
 typedef struct zv_thread_pool_s zv_thread_pool_t;
 typedef struct zv_timer_mgr_s zv_timer_mgr_t;
