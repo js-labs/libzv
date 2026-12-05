@@ -224,11 +224,10 @@ int _zv_loop_add_handler(struct zv_loop_s * loop, struct zv_event_handler_s * ha
         const uintptr_t stop = (((uintptr_t)tail_n_flag) & 1);
         if (stop)
         {
-            // Adding new acceptor or connector is not allowed
-            // when loop is being stopped
-            if ((handler->event_type == zv_event_type_accept) && (handler->opcode == zv_event_opcode_add))
-                return -1;
-            if ((handler->event_type == zv_event_type_connect) && (handler->opcode == zv_event_opcode_add))
+            // Do not let adding new accept, connect or read handler
+            // if the loop is being stopped. Write handler should not be added too,
+            // but channel does not handle _zv_loop_add_handler() result properly yet.
+            if ((handler->opcode == zv_event_opcode_add) && (handler->event_type != zv_event_type_write))
                 return -1;
         }
 

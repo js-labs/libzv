@@ -446,6 +446,8 @@ static void _zv_channel_write_task(struct zv_thread_pool_task_s * task)
         if (last_error == EWOULDBLOCK)
 #endif
         {
+            // can't fail for (zv_event_type_write & zv_event_opcode_add)
+            // even if the loop is being stopped
             _zv_loop_add_handler(channel->loop, &channel->write_handler);
         }
         else
@@ -625,13 +627,15 @@ zv_channel_t * zv_channel_create(
 }
 
 
-void zv_channel_start(zv_channel_t * channel)
+int zv_channel_start(zv_channel_t * channel)
 {
     // We need 3 extra reference count:
     // 2 for the inbound processor and 1 for outbound
     atomic_fetch_add(&channel->retain_count, 3);
-    // _zv_loop_add_handler() can't fail for 'zv_event_type_read'
-    /* int rc = */ _zv_loop_add_handler(channel->loop, &channel->read_handler);
+    int rc = _zv_loop_add_handler(channel->loop, &channel->read_handler);
+    if (rc != 0)
+        atomic_fetch_sub(&channel->retain_count, 3);
+    return rc;
 }
 
 
