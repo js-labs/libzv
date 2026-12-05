@@ -26,6 +26,10 @@
 typedef struct zv_thread_pool_s zv_thread_pool_t;
 typedef struct zv_timer_mgr_s zv_timer_mgr_t;
 
+#if defined(__cplusplus)
+extern "C" {
+#endif
+
 /**
  * @brief Creates a timer manager that operates on a specified system clock.
  *
@@ -133,5 +137,9 @@ ZV_EXPORT int zv_timer_mgr_cancel_sync(
 );
 
 ZV_EXPORT void zv_timer_mgr_destroy(zv_timer_mgr_t * timer_mgr);
+
+#if defined(__cplusplus)
+}
+#endif
 
 #endif /* !defined(ZV_TIMER_MGR_H) */
