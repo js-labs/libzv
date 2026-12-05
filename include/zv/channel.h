@@ -40,7 +40,20 @@ ZV_EXPORT zv_channel_t * zv_channel_create(
     void * extra_data
 );
 
-ZV_EXPORT void zv_channel_start(zv_channel_t * channel);
+/*
+ * Starts a channel created by zv_channel_create(): the channel begins
+ * reading from the socket and passing received data to the input handler.
+ *
+ * Must be called once per channel.
+ *
+ * Returns 0 on success, or -1 if the loop is being stopped.
+ * If the function failed, the channel is not started and the only function
+ * allowed to be called for it is zv_channel_release(), which closes
+ * the socket and frees the channel. Calling any other channel function
+ * leads to undefined behavior.
+ */
+ZV_EXPORT int zv_channel_start(zv_channel_t * channel);
+
 /*
  * Initiates an asynchronous, graceful close of a started channel.
  *
