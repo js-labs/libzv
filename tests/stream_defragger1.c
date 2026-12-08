@@ -41,7 +41,7 @@ int stream_defragger1()
     size_t message_count = 0;
     for (; data_block->size > 0; data_block++)
     {
-        struct zv_stream_defragger_state_s state = { data_block->data, data_block->size };
+        struct zv_span_s cursor = { data_block->data, data_block->size };
         const void * data = (const void*) data_block->data;
         size_t data_size = data_block->size;
         for (;;)
@@ -51,7 +51,7 @@ int stream_defragger1()
                 &stream_defragger,
                 header_size,
                 &message_size_func,
-                &state,
+                &cursor,
                 &message_size
             );
 

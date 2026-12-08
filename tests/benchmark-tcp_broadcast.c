@@ -241,7 +241,7 @@ static void channel_input_handler(zv_channel_t * channel, const void * data, siz
     */
 
     struct client_s * client = zv_channel_get_extra_data(channel);
-    struct zv_stream_defragger_state_s state = { data, size };
+    struct zv_span_s cursor = { data, size };
     for (;;)
     {
         size_t message_size;
@@ -249,7 +249,7 @@ static void channel_input_handler(zv_channel_t * channel, const void * data, siz
             &client->stream_defragger,
             sizeof(uint16_t), // header size
             &message_size_cb,
-            &state,
+            &cursor,
             &message_size
         );
 
