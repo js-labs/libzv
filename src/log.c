@@ -288,11 +288,7 @@ zv_log_event_t * zv_log_event_vcreate(
     log_event->log.text_size = len;
     char * ptr = (char*) (log_event + 1);
     if (len >= sizeof(buffer))
-    {
-        va_copy(aq, ap);
         vsnprintf(ptr, len + 1, fmt, aq);
-        va_end(aq);
-    }
     else
         memcpy(ptr, buffer, len);
 
