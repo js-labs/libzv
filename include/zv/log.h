@@ -20,6 +20,7 @@
 #if !defined(ZV_LOG_H)
 #define ZV_LOG_H
 
+#include <stdarg.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include "zv/export.h"
@@ -54,6 +55,15 @@ ZV_EXPORT zv_log_event_t * zv_log_event_create(
     int line,
     const char * fmt,
     ...
+);
+
+ZV_EXPORT zv_log_event_t * zv_log_event_vcreate(
+    const struct zv_log_layer_s * layer,
+    enum zv_log_level level,
+    const char * file,
+    int line,
+    const char * fmt,
+    va_list ap
 );
 
 typedef struct zv_log_backend_s zv_log_backend_t;
@@ -93,6 +103,26 @@ static inline int zv_log_level_enabled(
 #define ZV_LOG_INFO(layer, ...) ZV_LOG(layer, zv_log_level_info, __VA_ARGS__)
 #define ZV_LOG_DEBUG(layer, ...) ZV_LOG(layer, zv_log_level_debug, __VA_ARGS__)
 #define ZV_LOG_TRACE(layer, ...) ZV_LOG(layer, zv_log_level_trace, __VA_ARGS__)
+
+/*
+ * Same as ZV_LOG, but takes the arguments as a va_list, like vprintf().
+ * The ap is not consumed: the caller still owns it and calls va_end().
+ */
+#define ZV_VLOG(layer, level, fmt, ap) \
+    do { \
+        if (zv_log_level_enabled(&layer, level)) { \
+            zv_log_event_t * log_event = zv_log_event_vcreate( \
+                &layer, level, __FILE__, __LINE__, fmt, ap); \
+            zv_log(log_event); \
+        } \
+    } \
+    while (0)
+
+#define ZV_VLOG_ERROR(layer, fmt, ap) ZV_VLOG(layer, zv_log_level_error, fmt, ap)
+#define ZV_VLOG_WARNING(layer, fmt, ap) ZV_VLOG(layer, zv_log_level_warning, fmt, ap)
+#define ZV_VLOG_INFO(layer, fmt, ap) ZV_VLOG(layer, zv_log_level_info, fmt, ap)
+#define ZV_VLOG_DEBUG(layer, fmt, ap) ZV_VLOG(layer, zv_log_level_debug, fmt, ap)
+#define ZV_VLOG_TRACE(layer, fmt, ap) ZV_VLOG(layer, zv_log_level_trace, fmt, ap)
 
 #if defined(__cplusplus)
 }

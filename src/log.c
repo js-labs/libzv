@@ -256,18 +256,22 @@ const char * zv_log_level_get_name(enum zv_log_level level)
 }
 
 
-zv_log_event_t * zv_log_event_create(
+zv_log_event_t * zv_log_event_vcreate(
     const struct zv_log_layer_s * layer,
     enum zv_log_level level,
     const char * file,
     int line,
-    const char * fmt, ...
+    const char * fmt,
+    va_list ap
 ) {
     char buffer[1024];
-    va_list ap;
-    va_start(ap, fmt);
-    int len = vsnprintf(buffer, sizeof(buffer), fmt, ap);
-    va_end(ap);
+    va_list aq;
+    va_copy(aq, ap);
+    int len = vsnprintf(buffer, sizeof(buffer), fmt, aq);
+    va_end(aq);
+
+    if (len < 0)
+        return NULL;
 
     struct zv_log_event_s * log_event = malloc(sizeof(struct zv_log_event_s) + len + 1);
     if (log_event == NULL)
@@ -284,17 +288,27 @@ zv_log_event_t * zv_log_event_create(
     log_event->log.text_size = len;
     char * ptr = (char*) (log_event + 1);
     if (len >= sizeof(buffer))
-    {
-        va_list ap;
-        va_start(ap, fmt);
-        vsnprintf(ptr, len + 1, fmt, ap);
-        va_end(ap);
-    }
+        vsnprintf(ptr, len + 1, fmt, aq);
     else
         memcpy(ptr, buffer, len);
 
     ptr[len] = 0;
 
+    return log_event;
+}
+
+
+zv_log_event_t * zv_log_event_create(
+    const struct zv_log_layer_s * layer,
+    enum zv_log_level level,
+    const char * file,
+    int line,
+    const char * fmt, ...
+) {
+    va_list ap;
+    va_start(ap, fmt);
+    zv_log_event_t * log_event = zv_log_event_vcreate(layer, level, file, line, fmt, ap);
+    va_end(ap);
     return log_event;
 }
 
@@ -351,6 +365,9 @@ static void _zv_log_file_backend_func(zv_log_event_t * log_event, void * thunk)
         log_event->log.layer->name,
         text
     );
+
+    if ((file == stdout) || (file == stderr))
+        fflush(file);
 }
 
 
