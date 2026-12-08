@@ -65,11 +65,11 @@ const void * zv_stream_defragger_get_next(
     struct zv_stream_defragger_s * stream_defragger,
     size_t header_size,
     size_t (*message_size_func)(const void * data),
-    struct zv_stream_defragger_state_s * state,
+    struct zv_span_s * cursor,
     size_t * pmessage_size
 ) {
-    const void * data = state->data;
-    size_t size = state->size;
+    const void * data = cursor->data;
+    size_t size = cursor->size;
     if (stream_defragger->buffer_size != 0)
     {
         size_t cc = (stream_defragger->buffer_size + size);
@@ -112,15 +112,15 @@ const void * zv_stream_defragger_get_next(
         }
 
         stream_defragger->buffer_size = 0;
-        state->data = data;
-        state->size = size;
+        cursor->data = data;
+        cursor->size = size;
         *pmessage_size = message_size;
         return stream_defragger->buffer;
     }
 
     if (size >= header_size)
     {
-        const size_t message_size = message_size_func(state->data);
+        const size_t message_size = message_size_func(cursor->data);
         if (message_size == SIZE_MAX)
         {
             *pmessage_size = SIZE_MAX;
@@ -129,8 +129,8 @@ const void * zv_stream_defragger_get_next(
 
         if (size >= message_size)
         {
-            state->data = (((const char *)data) + message_size);
-            state->size = (size - message_size);
+            cursor->data = (((const char *)data) + message_size);
+            cursor->size = (size - message_size);
             *pmessage_size = message_size;
             return data;
         }

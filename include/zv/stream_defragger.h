@@ -34,7 +34,10 @@ struct zv_stream_defragger_s
     void * buffer;
 };
 
-struct zv_stream_defragger_state_s
+/* A common type, not specific to the stream defragger:
+ * it stays in this header until there is a better place for it.
+ */
+struct zv_span_s
 {
     const void * data;
     size_t size;
@@ -47,7 +50,7 @@ ZV_EXPORT const void * zv_stream_defragger_get_next(
     struct zv_stream_defragger_s * stream_defragger,
     size_t header_size,
     size_t (*message_size_func)(const void *),
-    struct zv_stream_defragger_state_s * state,
+    struct zv_span_s * cursor,
     size_t * message_size
 );
 
