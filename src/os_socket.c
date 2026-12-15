@@ -17,8 +17,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "zv/err.h"
 #include "zv/os_socket.h"
 #include "misc.h"
+#include <errno.h>
 #include <string.h>
 #include <stdio.h>
 
@@ -61,7 +63,7 @@ const char * zv_sockaddr_ntop(
     }
     else
     {
-        _zv_set_errno(EAFNOSUPPORT);
+        zv_set_errno(EAFNOSUPPORT);
         return NULL;
     }
     inet_ntop(addr->sa_family, sin_addr, buffer, buffer_size);

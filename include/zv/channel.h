@@ -31,6 +31,16 @@ typedef struct zv_loop_s zv_loop_t;
 typedef struct zv_buffer_cache_s zv_buffer_cache_t;
 typedef struct zv_channel_s zv_channel_t;
 
+/*
+ * Creates a channel for a connected socket. The channel is not started:
+ * call zv_channel_start() to begin reading from the socket.
+ *
+ * Returns the channel on success, or NULL on failure.
+ * On success the channel takes ownership of the socket and closes it
+ * when the channel is released with zv_channel_release().
+ * On failure the socket is left open and still belongs to the caller,
+ * who is responsible for closing it.
+ */
 ZV_EXPORT zv_channel_t * zv_channel_create(
     zv_loop_t * loop,
     zv_buffer_cache_t * buffer_cache,

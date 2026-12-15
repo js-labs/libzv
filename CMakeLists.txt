@@ -51,6 +51,7 @@ set(LIB_SRCS
     src/config.c
     src/connector.c
     src/dns_resolver.c
+    src/err.c
     src/he_connector.c
     src/log.c
     src/loop.c

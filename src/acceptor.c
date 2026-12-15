@@ -24,6 +24,7 @@
 #include "zv/thread_pool.h"
 #include "loop_int.h"
 #include "misc.h"
+#include <errno.h>
 
 #if defined(_WIN32)
 #include <ws2tcpip.h>
@@ -66,23 +67,21 @@ static void _zv_acceptor_accept_task(struct zv_thread_pool_task_s * task)
         zv_socket_t sockfd = accept(acceptor->handler.sockfd, NULL, NULL);
         if (sockfd == INVALID_SOCKET)
         {
-            int last_error = _zv_get_errno();
-#if defined(_WIN32)
-            if (last_error != WSAEWOULDBLOCK)
-#else
-            if (last_error != EAGAIN)
-#endif
+            int last_error = zv_get_errno();
+            if (!zv_errno_is_eagain(last_error))
             {
                 ZV_LOG_ERROR(
                     _zv_acceptor_log,
                     "0x%" PRIxPTR ": accept() failed: %d",
-                    acceptor, last_error
+                    acceptor,
+                    last_error
                 );
             }
             break;
         }
         acceptor->accept_handler(acceptor, sockfd);
     }
+
     acceptor->handler.opcode = zv_event_opcode_resume;
     _zv_loop_resume_handler(acceptor->loop, &acceptor->handler);
 }
@@ -115,7 +114,7 @@ static int _get_port(zv_socket_t sockfd, in_port_t * port)
     }
     else
     {
-        _zv_set_errno(EINVAL);
+        zv_set_errno(EINVAL);
         rc = -1;
     }
 
@@ -141,9 +140,9 @@ zv_acceptor_t * zv_acceptor_create(
         rc = _get_port(sockfd, &port);
         if (rc != 0)
         {
-            const int errcode = _zv_get_errno();
+            const int last_error = zv_get_errno();
             zv_socket_close(sockfd);
-            _zv_set_errno(errcode);
+            zv_set_errno(last_error);
             return NULL;
         }
 
@@ -162,7 +161,7 @@ zv_acceptor_t * zv_acceptor_create(
                 if (acceptor == NULL)
                 {
                     zv_socket_close(sockfd);
-                    _zv_set_errno(ENOMEM);
+                    zv_set_errno(ENOMEM);
                     return NULL;
                 }
 
@@ -191,9 +190,9 @@ zv_acceptor_t * zv_acceptor_create(
         }
     }
 
-    rc = _zv_get_errno();
+    int last_error = zv_get_errno();
     zv_socket_close(sockfd);
-    _zv_set_errno(rc);
+    zv_set_errno(last_error);
 
     return NULL;
 }

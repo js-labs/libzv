@@ -19,6 +19,7 @@
 
 #include "zv/buffer.h"
 #include "zv/channel.h"
+#include "zv/err.h"
 #include "zv/log.h"
 #include "zv/loop.h"
 #include "zv/thread_pool.h"
@@ -255,7 +256,7 @@ static void _zv_channel_read_task(
     else
     {
 #if defined(_WIN32)
-        int last_error = _zv_get_errno();
+        int last_error = WSAGetLastError();
         if (last_error == WSAEWOULDBLOCK)
         {
             channel->read_handler.opcode = zv_event_opcode_resume;
@@ -439,12 +440,8 @@ static void _zv_channel_write_task(struct zv_thread_pool_task_s * task)
     }
     else
     {
-        int last_error = _zv_get_errno();
-#if defined(_WIN32)
-        if (last_error == WSAEWOULDBLOCK)
-#else
-        if (last_error == EWOULDBLOCK)
-#endif
+        int last_error = zv_get_errno();
+        if (zv_errno_is_eagain(last_error))
         {
             // can't fail for (zv_event_type_write & zv_event_opcode_add)
             // even if the loop is being stopped
@@ -525,13 +522,14 @@ zv_channel_t * zv_channel_create(
 #endif
     if (rc != 0)
     {
-        // sometimes failes on Windows not clear why
+        int last_error = zv_get_errno();
         ZV_LOG_ERROR(
             _zv_channel_log,
             "setsockopt(%" PRIsocket ", TCP_NODELAY) failed: %d",
             sockfd,
-            _zv_get_errno()
+            last_error
         );
+        zv_set_errno(last_error);
         return NULL;
     }
 

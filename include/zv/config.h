@@ -62,7 +62,15 @@ struct zv_loop_config_s
     timer_mgr;
 };
 
+#if defined(__cplusplus)
+extern "C" {
+#endif
+
 ZV_EXPORT const char * zv_loop_backend_get_name(enum zv_loop_backend_e loop_backend);
 ZV_EXPORT const struct zv_loop_config_s * zv_loop_config_get_default();
+
+#if defined(__cplusplus)
+}
+#endif
 
 #endif /* !defined(ZV_CONFIG_H) */

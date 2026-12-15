@@ -94,7 +94,7 @@ static void _zv_connector_connect_task(struct zv_thread_pool_task_s * task)
         }
     }
     else
-        sockerr = _zv_get_errno();
+        sockerr = zv_get_errno();
 
     zv_socket_close(sockfd);
     connector->after_fail(connector, sockerr);
@@ -114,7 +114,7 @@ static void _zv_connector_task(struct zv_thread_pool_task_s * task)
     zv_socket_t sockfd = socket(addr->sa_family, SOCK_STREAM, IPPROTO_TCP);
     if (sockfd == INVALID_SOCKET)
     {
-        const int sockerr = _zv_get_errno();
+        const int sockerr = zv_get_errno();
         connector->after_fail(connector, sockerr);
         free(connector);
         return;
@@ -128,7 +128,7 @@ static void _zv_connector_task(struct zv_thread_pool_task_s * task)
 #endif
     if (rc != 0)
     {
-        const int sockerr = _zv_get_errno();
+        const int sockerr = zv_get_errno();
         zv_socket_close(sockfd);
         connector->after_fail(connector, sockerr);
         free(connector);
@@ -143,7 +143,7 @@ static void _zv_connector_task(struct zv_thread_pool_task_s * task)
     }
     else
     {
-        int sockerr = _zv_get_errno();
+        int sockerr = zv_get_errno();
         if (_zv_err_in_progress(sockerr))
         {
             _zv_event_handler_init(
