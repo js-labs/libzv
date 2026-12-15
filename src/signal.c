@@ -21,6 +21,7 @@
 #include "zv/signal.h"
 #include "zv/os_thread.h"
 #include "misc.h"
+#include <errno.h>
 
 #if defined(__INTELLISENSE__)
 #define _Atomic

@@ -29,6 +29,7 @@
 #include "zv/thread_pool.h"
 #include "zv/timer_mgr.h"
 #include "misc.h"
+#include <errno.h>
 #include <assert.h>
 #include <inttypes.h>
 #include <stdlib.h>

@@ -20,10 +20,24 @@
 #if !defined(ZV_ERR_H)
 #define ZV_ERR_H
 
+#include "zv/export.h"
+
 #define ZV_ERR_INVAL   -10
 #define ZV_ERR_NOMEM   -11
 
 #define ZV_TIMER_MGR_ERR_ID_IN_USE -100
 #define ZV_TIMER_MGR_ERR_NOT_FOUND -101
+
+#if defined(__cplusplus)
+extern "C" {
+#endif
+
+ZV_EXPORT int zv_get_errno(void);
+ZV_EXPORT void zv_set_errno(int code);
+ZV_EXPORT int zv_errno_is_eagain(int code);
+
+#if defined(__cplusplus)
+}
+#endif
 
 #endif /* !defined(ZV_ERR_H) */

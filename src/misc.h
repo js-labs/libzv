@@ -22,22 +22,6 @@
 
 #include <stddef.h>
 
-#if defined(_WIN32)
-
-#include <WinSock2.h>
-
-static inline int _zv_get_errno() { return WSAGetLastError(); }
-static inline void _zv_set_errno(int n) { WSASetLastError(n); }
-
-#elif defined(__linux__) || defined(__APPLE__)
-
-#include <sys/errno.h>
-
-static inline int _zv_get_errno() { return errno; }
-static inline void _zv_set_errno(int n) { errno = n; }
-
-#endif
-
 #define _ZV_CONTAINER_OF(ptr, type, member) \
     ((type*) ((char*) (ptr) - offsetof(type, member)))
 

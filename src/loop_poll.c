@@ -22,6 +22,7 @@
 #include "buffer_set/buffer_set.h"
 #include "zv/log.h"
 #include "zv/loop.h"
+#include <errno.h>
 #include <assert.h>
 
 #include "loop_int.h"
