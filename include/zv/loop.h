@@ -21,6 +21,8 @@
 #define ZV_LOOP_H
 
 #include "zv/export.h"
+#include "zv/config.h"
+#include "zv/log.h"
 #include <stddef.h>
 
 #if defined(__cplusplus)
@@ -43,7 +45,6 @@ ZV_EXPORT void zv_loop_run(zv_loop_t * loop);
 ZV_EXPORT void zv_loop_stop(zv_loop_t * loop);
 ZV_EXPORT void zv_loop_destroy(zv_loop_t * loop);
 
-enum zv_log_level;
 ZV_EXPORT void zv_loop_set_log_level(enum zv_log_level level);
 
 #if defined(__cplusplus)
