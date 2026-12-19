@@ -293,6 +293,9 @@ static void _zv_loop_poll_run(struct zv_loop_s * loop)
                     zv_thread_pool_dispatch(thread_pool, &write_handler->task);
                 }
 
+                if (read_handler == NULL)
+                    buffer_set_erase(sockets, &pollfd->fd);
+
                 _zv_pollfd_array_remove(&pollfd_array, idx, sockets);
             }
             else
