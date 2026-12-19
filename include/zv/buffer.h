@@ -22,6 +22,7 @@
 
 #include <stddef.h>
 #include "zv/export.h"
+#include "zv/log.h"
 
 #if defined(__cplusplus)
 extern "C" {
@@ -48,7 +49,6 @@ ZV_EXPORT struct zv_buffer_s * zv_buffer_cache_get(zv_buffer_cache_t * buffer_ca
 ZV_EXPORT struct zv_buffer_s * zv_buffer_cache_get_for(zv_buffer_cache_t * buffer_cache, size_t size);
 ZV_EXPORT void zv_buffer_cache_put(zv_buffer_cache_t * buffer_cache, struct zv_buffer_s * buffer);
 
-enum zv_log_level;
 ZV_EXPORT void zv_buffer_cache_set_log_level(enum zv_log_level level);
 
 #if defined(__cplusplus)
