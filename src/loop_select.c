@@ -355,7 +355,6 @@ static void _zv_loop_select_run(struct zv_loop_s * loop)
                         sockfd_info->pending_read = 0;
                     }
                     readers--;
-                    zv_thread_pool_dispatch(loop->thread_pool, &head->task);
                 }
                 else if (head->opcode == zv_event_opcode_resume_wait_remove)
                 {
@@ -404,6 +403,12 @@ static void _zv_loop_select_run(struct zv_loop_s * loop)
                 assert((head->event_type == zv_event_type_accept) || (head->event_type == zv_event_type_read));
                 head->next = remove_handlers;
                 remove_handlers = head;
+            }
+            else if (head->opcode == zv_event_opcode_resume_remove)
+            {
+                // pop first because the worker may immediately free the channel
+                // and we will have use after free in the _zv_loop_pop()
+                zv_thread_pool_dispatch(loop->thread_pool, &head->task);
             }
 
             head = next;
