@@ -106,10 +106,10 @@ static int send_test_msgs(zv_socket_t sockfd, int count, long * response_times)
 }
 
 
-static void run_benchmark(enum zv_loop_backend_e loop_backend)
+static void run_benchmark(enum zv_loop_backend_type_e loop_backend)
 {
     struct zv_loop_config_s loop_config = *zv_loop_config_get_default();
-    loop_config.loop_backend = loop_backend;
+    loop_config.backend_type = loop_backend;
 
     in_port_t server_port;
     tcp_echo_server_t * echo_server = tcp_echo_server_create(&loop_config, &server_port);
@@ -174,11 +174,11 @@ static void run_benchmark(enum zv_loop_backend_e loop_backend)
 
 int benchmark_tcp_echo_latency()
 {
-    enum zv_loop_backend_e loop_backends[] = {
-        zv_loop_backend_select
+    enum zv_loop_backend_type_e loop_backends[] = {
+        zv_loop_backend_type_select
         /*
 #if defined(__linux__) || defined(_WIN32)
-        , zv_loop_backend_poll
+        , zv_loop_backend_type_poll
 #endif
         */
     };
@@ -188,7 +188,7 @@ int benchmark_tcp_echo_latency()
 
     for (int idx=0; idx<sizeof(loop_backends)/sizeof(loop_backends[0]); idx++)
     {
-        enum zv_loop_backend_e loop_backend = loop_backends[idx];
+        enum zv_loop_backend_type_e loop_backend = loop_backends[idx];
         run_benchmark(loop_backend);
     }
 
