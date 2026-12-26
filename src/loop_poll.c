@@ -193,12 +193,6 @@ static struct zv_event_handler_s * _zv_loop_poll_remove_handlers(
 }
 
 
-static enum zv_loop_backend_e _zv_loop_poll_get_backend(struct zv_loop_s * loop)
-{
-    return zv_loop_backend_poll;
-}
-
-
 static void _zv_loop_poll_run(struct zv_loop_s * loop)
 {
     ZV_LOG_DEBUG(_zv_loop_log, "poll_run");
@@ -573,7 +567,6 @@ struct zv_loop_s * _zv_loop_create_poll(const struct zv_loop_config_s * config)
         int rc = _zv_loop_init(
             &impl->loop,
             config,
-            &_zv_loop_poll_get_backend,
             &_zv_loop_poll_run,
             &_zv_loop_poll_wakeup,
             &_zv_loop_poll_deinit
